@@ -6,6 +6,8 @@ description: "How Reckon Distribution SaaS handles SR/DSR field sales, FMCG dist
 
 # Bangla-First Distribution Management Software on ERPNext: SR, DSR and FMCG Operations
 
+![Banner](banner.svg)
+
 FMCG distribution in Bangladesh runs on sales representatives (SR), delivery sales representatives (DSR), van loading, daily collection and retailer credit. Generic ERP setups often treat these as an afterthought. **Reckon Distribution SaaS** is an open repository that models them directly on top of Frappe/ERPNext, with a Bangla-first interface.
 
 ## What the project is

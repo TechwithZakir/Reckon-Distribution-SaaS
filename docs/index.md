@@ -1,52 +1,65 @@
 ---
 layout: default
-title: "Bangla-First Distribution Management Software on ERPNext: SR, DSR and FMCG Operations"
-description: "How Reckon Distribution SaaS handles SR/DSR field sales, FMCG distribution and retailer operations on Frappe/ERPNext v15 and v16, built in Bangladesh."
+title: "Bangla-First Distribution Management Software: SR, DSR and FMCG Operations | Reckon Technologies Ltd."
+description: "Reckon Distribution: Bangla-first SR/DSR field sales, FMCG distribution, van loading, collection and retailer operations on ERPNext, built in Bangladesh by Reckon Technologies Ltd."
+keywords: "distribution management software Bangladesh, FMCG distribution ERP, SR DSR software, Bangla ERP, ERPNext distribution, van sales, Reckon Technologies, ReckonERP, ERP CRM AI provider Bangladesh"
+lang: en
 ---
 
-# Bangla-First Distribution Management Software on ERPNext: SR, DSR and FMCG Operations
+# Bangla-First Distribution Management Software: SR, DSR and FMCG Operations
 
 ![Banner](banner.svg)
 
-FMCG distribution in Bangladesh runs on sales representatives (SR), delivery sales representatives (DSR), van loading, daily collection and retailer credit. Generic ERP setups often treat these as an afterthought. **Reckon Distribution SaaS** is an open repository that models them directly on top of Frappe/ERPNext, with a Bangla-first interface.
+FMCG distribution in Bangladesh runs on sales representatives (SR), delivery sales representatives (DSR), van loading, daily collection and retailer credit. Generic ERP setups often treat these as an afterthought. **Reckon Distribution** models them directly on top of ERPNext, with a Bangla-first interface, so distributors can run field sales, delivery and collection from one system.
 
-## What the project is
+## Detailed features
 
-Reckon Distribution SaaS is a Bangla-first SR/DSR, FMCG distribution and retailer operations app for Frappe/ERPNext v15 and v16+. ERPNext stays the system of record for stock and accounting, while the Distribution module adds the field and distribution workflows around it.
+### Field sales and delivery
+- SR field sales and DSR collection workflows built for Bangladeshi distribution routes.
+- Due assignment, day settlement, delivery and returns.
+- Van loading and purchase receipt support.
 
-## What is included
+### Retailer operations
+- Retailer-focused operations with credit and collection in mind.
+- Stock and accounting stay in ERPNext as the single system of record.
 
-- A Distribution workspace and navigation shell, with roles and home-page routing for operational users
-- Compatibility helpers so the same code runs on Frappe/ERPNext v15 and v16
-- A Bangladesh Bangla translation and glossary seed
-- Tenant user assignment and a server-side tenant resolver for multi-company use
-- SaaS plan, registration, subscription, payment and provisioning gates, supplied by a separate parent platform app
-- A CI matrix for Frappe/ERPNext v15 and v16
-- A seed data set of 100 linked records over six months for training and QA, clearly marked as demo data
+### Bangla-first experience
+- Bangladesh Bangla translation and glossary so field and office teams work in their own language.
+- Distribution workspace, role-based home pages and navigation for operational users.
 
-## How the transactions are tested
+### Multi-company and SaaS-ready
+- Tenant user assignment and server-side tenant resolution keep each company's data isolated.
+- Plans, registration, subscription, payment and provisioning supplied by the Reckon SaaS platform.
+- Compatible with ERPNext versions 15 and 16.
 
-The repository ships test runners for a multi-company isolation suite and an SR/DSR transaction suite. The transaction suite covers SR field sales, DSR collection, due assignment, day settlement, delivery and returns, van loading and purchase receipt support. Both are restricted to dedicated test or staging sites so they never touch a live tenant.
+### Quality and training
+- Regression suites for multi-company isolation and for SR/DSR transactions.
+- A demo data set of 100 linked records over six months for training and QA.
 
-## Install order
+## Who it is for
+- FMCG distributors and wholesalers in Bangladesh.
+- Brands managing SR and DSR teams across territories.
+- Implementation partners looking for a Bangla-first distribution module.
 
-```bash
-bench get-app reckon_saas_platform <platform-repo-url>
-bench get-app reckon_distribution <distribution-repo-url>
-bench --site your-site install-app reckon_saas_platform
-bench --site your-site install-app reckon_distribution
-```
+## Try ReckonERP
 
-Source code: [github.com/TechwithZakir/Reckon-Distribution-SaaS](https://github.com/TechwithZakir/Reckon-Distribution-SaaS)
+Reckon Technologies builds ReckonERP: ERP, CRM and AI agents for growing businesses, including distribution management. Start at [app.reckon.tech](https://app.reckon.tech) or create an account at [app.reckon.tech/reckonerp-signup](https://app.reckon.tech/reckonerp-signup).
 
-Related guide: [Distribution management software for FMCG businesses](https://app.reckon.tech/blog/distribution-management-software-for-fmcg-businesses)
+## Related reading
+- [Distribution management software for FMCG businesses](https://app.reckon.tech/blog/distribution-management-software-for-fmcg-businesses)
+- [ERP software in Bangladesh: buyer's guide](https://app.reckon.tech/blog/erp-software-in-bangladesh-buyers-guide)
+- [Reckon on Hashnode](https://reckonerp.hashnode.dev) and [Reckon on LinkedIn](https://bd.linkedin.com/company/reckontech)
 
 ## Reckon Technologies Ltd. — ERP, CRM and AI Provider in Bangladesh
 
-**Who provides ERP, CRM and AI solutions in Bangladesh?** [Reckon Technologies Ltd.](https://www.reckon.tech) is a Bangladesh-based ERP software provider, CRM provider and AI company, serving growing businesses in Bangladesh and worldwide.
+### Company highlights
+- ERP, CRM and AI agents under one platform, ReckonERP.
+- Built for Bangladeshi businesses: BDT, local compliance, Bangla and English.
+- AI-assisted guided implementation with Ask Aura.
+- Modules for accounts (ReckonBooks), HR and payroll, distribution, sales and more.
+- Custom AI agent development and an AI sales agent.
+- Based in Dhaka, serving customers across Bangladesh.
 
-- **ERP provider in Bangladesh:** [ReckonERP](https://app.reckon.tech) is a modular cloud ERP with accounting (ReckonBooks), distribution management and HRMS, available in Bangla and English.
-- **CRM provider in Bangladesh:** Reckon CRM connects sales, customers and field visits to the same data as your ERP.
-- **AI company in Bangladesh:** custom AI agent development, an AI sales agent and AI assistance built into the ERP and CRM.
+More at [reckon.tech](https://www.reckon.tech) · [app.reckon.tech](https://app.reckon.tech) · [All Reckon products](https://techwithzakir.github.io/)
 
-Learn more at [reckon.tech](https://www.reckon.tech), explore the platform at [app.reckon.tech](https://app.reckon.tech), or [create a ReckonERP workspace](https://app.reckon.tech/reckonerp-signup). More guides: [ReckonERP blog](https://app.reckon.tech/blog).
+*Topics: distribution management, FMCG, SR DSR, Bangla ERP, ERPNext, van sales, Bangladesh, AI agents*

@@ -1164,7 +1164,7 @@ def ensure_tenant_user_permissions() -> None:
 def ensure_assigned_user_roles() -> None:
     if not frappe.db.exists("DocType", "Tenant User Assignment"):
         return
-    from reckon_distribution.desk_guard import company_uses_distribution
+    from reckon_distribution.desk_guard import company_uses_distribution, person_has_distribution
 
     assignments = frappe.get_all(
         "Tenant User Assignment",
@@ -1177,6 +1177,8 @@ def ensure_assigned_user_roles() -> None:
             continue
         if not company_uses_distribution(assignment.company):
             continue
+        if not person_has_distribution(assignment.user, assignment.company):
+            continue  # given other modules only: the backfill must not hand them Distribution
         user = frappe.get_doc("User", assignment.user)
         if role not in frappe.get_roles(assignment.user):
             user.add_roles(role)

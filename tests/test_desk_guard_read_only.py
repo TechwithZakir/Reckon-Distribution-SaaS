@@ -112,6 +112,21 @@ class DeskGuardReadOnlyTests(unittest.TestCase):
         self.frappe.clear_cache.assert_called_once_with(doctype="DocType")
         self.frappe.get_doc.return_value.add_roles.assert_called_once_with("Reckon Distribution User")
 
+    def test_assignment_sync_gives_no_distribution_role_to_a_person_given_other_modules_only(self):
+        self.frappe.get_roles.return_value = []
+        self.frappe.db.exists.return_value = True
+        user_modules = ModuleType("reckon_saas_platform.user_modules")
+        user_modules.user_has_module = Mock(side_effect=lambda user, company, key: key != "distribution")
+        assignment = {"user": "staff@vendor.example", "company": "Vendor Ltd", "active": 1, "role_profile": "Company Manager"}
+        doc = SimpleNamespace(get=assignment.get)
+
+        with patch.dict(sys.modules, {**self.modules, "reckon_saas_platform.user_modules": user_modules}):
+            self.guard.sync_tenant_user_access(doc)
+
+        user_modules.user_has_module.assert_called_once_with("staff@vendor.example", "Vendor Ltd", "distribution")
+        self.frappe.get_doc.assert_not_called()  # no role added
+        self.install.ensure_standard_doc_type_read_permission.assert_not_called()
+
     def test_assignment_sync_skips_inactive_and_unchanged(self):
         doc = SimpleNamespace(get={"user": "x@tenant.example", "active": 0}.get)
         with patch.dict(sys.modules, self.modules):

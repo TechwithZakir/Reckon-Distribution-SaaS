@@ -437,6 +437,21 @@ def company_uses_distribution(company: str | None) -> bool:
     return not modules or DISTRIBUTION_MODULE_KEY in modules
 
 
+def person_has_distribution(user: str, company: str | None) -> bool:
+    """False when the person's module access lists modules and Distribution is not one of them.
+
+    A company that holds every module (the vendor's own) must not give every person the Distribution role.
+    Without module access rows, or on a platform without them, the person keeps the old behaviour.
+    """
+    if not user or not company:
+        return True
+    try:
+        from reckon_saas_platform.user_modules import user_has_module
+    except ImportError:
+        return True
+    return user_has_module(user, company, DISTRIBUTION_MODULE_KEY)
+
+
 def sync_tenant_user_access(doc, method=None) -> None:
     """Grant the Frappe role and DocType metadata access for a tenant assignment.
 
@@ -449,6 +464,8 @@ def sync_tenant_user_access(doc, method=None) -> None:
         return
     if not company_uses_distribution(doc.get("company")):
         return  # another module's tenant; that module grants its own roles
+    if not person_has_distribution(user, doc.get("company")):
+        return  # the Team page gave this person other modules only
     profile = doc.get("role_profile")
     role = TENANT_PROFILE_ROLE_MAP.get(profile)
     distribution_roles = {row.name for row in OPERATIONAL_ROLES} | set(TENANT_ROLE_NAMES)

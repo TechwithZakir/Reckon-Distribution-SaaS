@@ -232,7 +232,12 @@ def auto_scope_shared_master(doc, method=None) -> None:
 
 def normalize_item_code(doc, method=None) -> None:
     """Use the business-facing Item Name as the unique ERPNext Item Code."""
-    if doc.doctype != "Item" or user_can_bypass_tenant() or not doc.get("item_name"):
+    if doc.doctype != "Item" or not doc.get("item_name"):
+        return
+    if user_can_bypass_tenant():
+        # Platform staff are not tied to a Company, but the code field is hidden, so it still comes from the name.
+        if not doc.get("item_code"):
+            doc.item_code = doc.item_name.strip()
         return
     desired_code = doc.item_name.strip()
     if not frappe.db.has_column("Item", MASTER_COMPANY_FIELD):

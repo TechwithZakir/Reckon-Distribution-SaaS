@@ -191,6 +191,8 @@ def ensure_master_quick_entry() -> None:
         if doctype == "Item":
             _set_property("Item", "item_code", "read_only", "1", "Check")
             _set_property("Item", "item_code", "reqd", "0", "Check")
+            # The Item Name is the code (normalize_item_code), so the code field is not shown at all.
+            _set_property("Item", "item_code", "hidden", "1", "Check")
         frappe.clear_cache(doctype=doctype)
 
 

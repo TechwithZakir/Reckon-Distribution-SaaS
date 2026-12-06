@@ -45,6 +45,16 @@ class TestDistributionMasterData(FrappeTestCase):
             normalize_item_code(item)
         self.assertEqual(item.item_code, "Rupchada Tel")
 
+    def test_platform_staff_item_code_comes_from_item_name_when_empty(self):
+        item = frappe._dict({"doctype": "Item", "item_name": " Rupchada Tel ", "item_code": None})
+        with patch("reckon_distribution.master_data.user_can_bypass_tenant", return_value=True):
+            normalize_item_code(item)
+        self.assertEqual(item.item_code, "Rupchada Tel")
+        kept = frappe._dict({"doctype": "Item", "item_name": "Other", "item_code": "SKU-1"})
+        with patch("reckon_distribution.master_data.user_can_bypass_tenant", return_value=True):
+            normalize_item_code(kept)
+        self.assertEqual(kept.item_code, "SKU-1")
+
     def test_native_master_query_uses_company_owner_field(self):
         with patch("reckon_distribution.master_data.user_can_bypass_tenant", return_value=False), patch(
             "reckon_distribution.master_data.require_tenant",

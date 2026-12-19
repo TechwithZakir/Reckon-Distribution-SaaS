@@ -1,0 +1,26 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integrations preview</title>
+<link rel="stylesheet" href="hub.css">
+<style>body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f6f7f9;margin:0;padding:16px}
+.btn{border:1px solid #d0d7de;background:#fff;border-radius:7px;padding:4px 10px;font-size:12px;cursor:pointer}
+.btn-primary{background:#2a78d6;color:#fff;border-color:#2a78d6}.form-control{border:1px solid #d0d7de;border-radius:7px;padding:6px 8px;font-size:13px;width:100%;box-sizing:border-box}</style>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script>
+window.__ = (s, a) => (a ? s.replace(/\{(\d)\}/g, (_, i) => a[i]) : s);
+const OVERVIEW = {company:"Acme Traders", values:{sms_enabled:1, sms_provider:"BulkSMSBD", sms_api_key:true, twilio_account_sid:"AC123", twilio_auth_token:true, telephony_provider:"Twilio", email_provider:"Frappe email account", voice_ai_enabled:1, voice_ai_language:"en-US"},
+ ai:{on:true,label:"Anthropic (Claude)",model:"claude-opus-5-5",error:""}, phone:{provider:"Twilio",asterisk:false}, can_manage:true,
+ accounts:[{name:"A1",platform:"Facebook Page",account_name:"Acme Traders BD",enabled:1,receive_messages:1,last_check:"OK · 2026-10-28"},
+  {name:"A2",platform:"Instagram",account_name:"acme.bd",enabled:1,receive_messages:1,last_error:"Token expired: reconnect"}],
+ meta_ready:true, linkedin_ready:false, whatsapp:{installed:true,enabled:false}, email:{account:"sales@acme.com.bd"},
+ webchat:{enabled:true,key:"abc",title:"Chat with us",welcome:"Hi!",origins:"",script:"https://x/assets/reckon_webchat.js",site:"https://x"},
+ counts:{Messenger:12,Instagram:3,"Web Chat":40}, outbound_enabled:false,
+ twilio:{ready:true,phone:"+1555",messaging_service:true,voice_ai:true,calls:true,sms:false,email:false,urls:{voice:"https://x/api/method/reckon_sales_agent.api_twilio.voice?company=Acme",sms:"https://x/sms",sendgrid_events:"https://x/sg"}},
+ sms:{enabled:true,provider:"BulkSMSBD",configured:true},
+ vendor:{redirect_uri:"https://x/cb",meta_webhook:"https://x/meta",checks:[{label:"Meta app ID and secret",ok:true},{label:"Meta webhook verify token",ok:false},{label:"LinkedIn client ID and secret",ok:false},{label:"Default AI provider",ok:true},{label:"Call transcription",ok:false}]},
+ fast:{auto_answer:true,whatsapp:false,agents:"rahim@acme.com",auto_assign:true,comment_to_chat:true,sla_minutes:15,assignee:"rahim@acme.com"}};
+window.frappe = {pages:{"sales-channels":{}}, ui:{make_app_page:({parent})=>({main:$(parent),add_inner_button(){} })},
+ xcall:()=>Promise.resolve(OVERVIEW), utils:{escape_html:(s)=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"),copy_to_clipboard(){}},
+ show_alert(){}, msgprint(){}, confirm(){}, datetime:{str_to_user:(s)=>s}};
+</script>
+<script src="hub.js"></script></head><body><div id="w"></div>
+<script>const w=document.getElementById("w");frappe.pages["sales-channels"].on_page_load(w);frappe.pages["sales-channels"].on_page_show(w);</script></body></html>

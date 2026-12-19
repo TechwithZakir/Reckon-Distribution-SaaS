@@ -193,21 +193,37 @@ MySQLdb.OperationalError: (1054, "Unknown column 'company' in 'WHERE'")
 ```
 
 raised from `reckon_hrms/tenancy_hooks.py:168` in `ensure_holiday_assignment`, the
-Employee `after_insert` hook. In frappe/hrms v16 `tabHoliday List` has no `company`
-column — a Holiday List is tied to a company through `Holiday List Assignment`, a
-doctype reckon_hrms already creates elsewhere in the same function.
+Employee `after_insert` hook. Eleven places across the app filter Holiday List by
+company — the two tenancy hooks, payroll setup, the new-employee lookup, four spots in
+`api/ai_setup.py`, `api/home.py` twice, `api/ops.py`, `api/setup.py` and `seed.py` —
+and two of them also *create* a Holiday List with a `company` field.
 
-Four places make the same assumption:
+**My first diagnosis here was wrong.** I read this as frappe v16 dropping the field and
+started rewriting all eleven call sites to go through `Company.default_holiday_list`.
+That would have changed the product's tenancy design. The app is not wrong: it ships
+`reckon_hrms/patches/holiday_list_and_workspace.py`, a registered patch that adds
+`Holiday List-company` as a Custom Field precisely so each tenant's calendar is its own,
+since HRMS would otherwise share one calendar across tenants. The rewrite was reverted.
 
-- `tenancy_hooks.py:114` — a subquery in the tenant permission condition
-- `tenancy_hooks.py:125` — the tenant ownership check
-- `tenancy_hooks.py:168` — the default-holiday-list lookup
-- `payroll.py:97` — finding the company calendar
+**The real cause:** installing an app marks all of its patches as already run without
+executing them, on the assumption that a fresh install is already in the desired state.
+That holds for a schema migration but not for a patch that *creates* state. So on this
+clean site the patch was logged as run at 18:37:31 with `skipped = 0` while the Custom
+Field was never created, and every one of those eleven lookups hit a column that was
+never added.
 
-**Fix:** resolve the company through `Holiday List Assignment` instead of a
-`company` field on `Holiday List`.
-**Workaround applied:** the lookup at line 168 is the third arm of an `or`, so
-setting `Company.default_holiday_list` short-circuits before it runs. The old site's
-"Weekends" calendar (574 holidays, 2023–2040) was imported and set as the company
-default. `tenancy_hooks.py:114`, `:125` and `payroll.py:97` are still untouched and will
-fail when tenant filtering or payroll reaches them.
+**Resolved on 2026-12-19** in commits `a28fffc` and `eb5b8e6`: the patch now also runs
+from `after_migrate`, as `desk_menu_arrangement` already does — both of its steps are
+get-or-create, so running them each migrate cannot drift. A second step fills in the
+company on a calendar the company already names as its default, since the field arrives
+empty on a site whose Holiday Lists predate it and a calendar with no company is
+invisible to every company-filtered lookup.
+
+After migrating, all eleven lookups were exercised on the live site and each returned
+its value, including a real Employee insert, which created `HR-HLA-2026-00006` (the test
+employee was removed afterwards). The Company field shows on the Holiday List form with
+the imported "Weekends" calendar (574 holidays, 2023–2040) assigned to the company.
+
+**The general lesson:** a patch that creates state needs an `after_migrate` entry point
+too, or it will never run on a fresh site. Check `tabPatch Log` against the state the
+patch was supposed to create before believing it ran.

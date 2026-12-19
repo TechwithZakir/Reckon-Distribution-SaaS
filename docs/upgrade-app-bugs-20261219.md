@@ -90,6 +90,8 @@ own config does not, so `bench build` fails:
 ```
 
 **Fix:** mirror upstream's alias in `buildConfig.js`.
+**Resolved on 2026-12-19** in commit `a69fde0`. See bug 5: the same drift between this
+config and crm's own `vite.config.js` caused three further failures behind this one.
 **Workaround applied:** alias added on the server; backup at `buildConfig.js.bak-20261219`.
 
 ## Environment notes
@@ -123,14 +125,39 @@ import { Button, FormControl, ListView, ListHeader, ListHeaderItem, ListRowItem 
 The frappe-ui version that ships with crm `version-16` (16.10.0) no longer exports
 those four list components from its root entry point.
 
-**Fix needed in reckon_crm:** import them from their current path, or move
-`VisitWorkspace.vue` to whatever list primitives this frappe-ui exposes. This one I
-have not worked around — guessing at the replacement components would be wrong.
+frappe-ui's own `src/index.ts` says where they went: "ListView family moved to
+`frappe-ui/experimental` (#985)". crm's own components import
+`from 'frappe-ui/experimental'`.
 
-**Consequence meanwhile:** every other app's assets build fine; only reckon_crm's own
-frontend bundle (the field-visit SPA at `/assets/reckon_crm/frontend/`) is not built,
-so that page will not load until this is fixed. The CRM Desk app and upstream
-`crm` itself are unaffected.
+**Resolved on 2026-12-19** in commit `89ce03a`. Fixing the import uncovered three more
+build failures in `frontend/src/extensions/adapters/buildConfig.js`, each hidden behind
+the one before, all the same class as bug 4 — the adapter's build config had drifted
+from crm's own `vite.config.js`:
+
+- `@whatsapp/ui` had no alias, so crm's `Activities.vue` could not resolve it. crm
+  resolves it through its own `whatsapp-ui.js`, which uses a sibling `apps/whatsapp`
+  checkout or clones and caches the release it pins (`v1.9.0`). The adapter now imports
+  that resolver rather than copying it, so it cannot pin a second version.
+- Aliasing `@framework/ui` to a folder bypasses that package's `exports` map, so the
+  WhatsApp UI's imports of `@framework/ui/FormLayout`, `/Filter` and `/fields` looked
+  for files that do not exist (`UNLOADABLE_DEPENDENCY` x3). crm's
+  `frameworkUIExportAliases()` generates the exact subpath aliases; the adapter now
+  spreads them, ahead of the generic alias, as crm does.
+- `dedupe` was missing most of crm's list, so leaflet's marker images
+  (`leaflet/dist/images/marker-icon.png?url`, imported by frappe's own
+  `GeolocationField.vue`) would not resolve. A bench build never installs
+  `apps/frappe/ui/node_modules`, so everything `@framework/ui` and `@whatsapp/ui` depend
+  on has to resolve to the crm frontend's single copy. The list now mirrors crm's.
+
+`bench build --app reckon_crm` then completed, and it was re-run from the pushed commit
+on the server to confirm: 271 files, 8.6 MB of frontend assets, followed by a clean
+migrate. The SPA has not been exercised in a browser — reckon_crm's own build message
+asks for the live field-visit acceptance checklist, which still needs running.
+
+**The general lesson:** `buildConfig.js` re-implements crm's `vite.config.js` for a
+build rooted outside crm, so every alias and dedupe entry crm adds has to be mirrored.
+Three of these four failures were missing mirrors. Importing crm's own helpers, as this
+fix does for `whatsapp-ui.js` and `framework-ui.js`, is what stops the drift.
 
 ## 6. reckon_accounts cannot be uninstalled while ReckonBooks is installed
 

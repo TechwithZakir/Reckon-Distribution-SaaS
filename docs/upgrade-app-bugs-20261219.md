@@ -28,6 +28,17 @@ frappe.exceptions.LinkValidationError: Could not find Link To: Reckon Accounts
 or guard the icon creation when the sidebar is absent.
 **Workaround applied:** records created by hand from the shipped JSON.
 
+**Resolved on 2026-12-19** — reckon_real_estate in `a26a593`, reckon_accounts in
+`db36ce1`. Both now build the rail from the file they already ship before writing the
+icon, dropping items whose targets the site lacks, and both skip the icon while the rail
+is missing, so a launcher can never take an install or a migrate down with it.
+
+Verified against the real failure rather than only in code: the live site's "Real Estate"
+Workspace Sidebar was backed up and deleted, leaving exactly the broken state — an icon
+pointing at nothing — and `bench migrate`, which used to abort here, rebuilt the rail with
+all 35 items and left the icon intact. reckon_accounts is no longer installed on this
+site, so its half is covered by its tests only.
+
 ## 2. reckon_accounts_saas looks the sidebar up by the wrong name
 
 `constants.py` has `WORKSPACE_SIDEBAR = "Accounts SaaS"`, and
@@ -67,10 +78,22 @@ earlier Item Code fix (commit f46a75e): when you hide a required field, fill it.
 Of the four doctypes that hide `naming_series` (Customer, Item, Payment Entry,
 Supplier) only Payment Entry is mandatory, so only it failed.
 
-Correction to an earlier version of this note: reckon_accounts ships the same
-Property Setter as a fixture (`hooks.py`, the `Payment Entry-naming_series-hidden`
-entry), so both apps create it. Uninstalling reckon_accounts does not remove the
-problem, because ReckonBooks' `ALWAYS_HIDDEN` re-applies it on every migrate.
+**Correction.** I twice named the wrong source. ReckonBooks' `ALWAYS_HIDDEN` does not
+create a Property Setter at all: `simple_forms.py` ships those field lists to the browser
+with the Desk boot, and the hiding is client-side and per user, which its docstring says
+plainly — ERPNext's meta is untouched, and mandatory fields stay visible. The only thing
+that creates `Payment Entry-naming_series-hidden` is reckon_accounts, through
+`fixtures/property_setter.json`. A grep of every installed app confirms nothing else does.
+
+**Resolved on 2026-12-19** in `db36ce1`: that fixture now ships
+`Payment Entry-naming_series-default` = `ACC-PAY-.YYYY.-` beside the hide, and `hooks.py`
+names it so it is exported. That is the only series the field allows, so it cannot be
+rejected. Frappe's rule is exactly `hidden and reqd and not default`, so supplying the
+default is what makes hiding the field legal.
+
+Verified on the live site, where that same pair is in place: frappe's own
+`validate_fields_for_doctype("Payment Entry")`, the check that raised the original error,
+passes with `hidden=1 reqd=1 default='ACC-PAY-.YYYY.-'`.
 
 **Fix:** when hiding a required field, also set a default.
 **Workaround applied:** Property Setter giving Payment Entry `naming_series` the

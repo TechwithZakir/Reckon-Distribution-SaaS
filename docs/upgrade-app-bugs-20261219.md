@@ -1,0 +1,186 @@
+# App bugs found upgrading to frappe 16.67.1 / erpnext 16.64.0
+
+Found rebuilding the bench on reckonerp.rdblbd.com, 19 Dec 2026.
+Each was worked around on the server so the install could finish. **None of these
+fixes is committed or pushed** — they need doing properly in the repos.
+
+## 1. reckon_accounts and reckon_real_estate never create their Workspace Sidebar
+
+Both ship a sidebar fixture:
+
+- `reckon_accounts/reckon_accounts/workspace_sidebar/reckon_accounts.json` (name `Reckon Accounts`)
+- `reckon_real_estate/reckon_real_estate/workspace_sidebar/real_estate.json` (name `Real Estate`)
+
+but no code imports them, and frappe did not pick up the flat
+`workspace_sidebar/<name>.json` layout. Their installers then create a Desktop
+Icon with `link_type: "Workspace Sidebar"`, `link_to: "<that name>"`, which fails
+link validation on a fresh site:
+
+```
+frappe.exceptions.LinkValidationError: Could not find Link To: Reckon Accounts
+```
+
+- `reckon_accounts/patches/v0_1/sync_desktop_app_icon.py:34` — aborted `bench migrate`
+- `reckon_real_estate/setup/install.py:285` (`ensure_desk_navigation`) — aborted `install-app`,
+  and the app was rolled back out of `installed_apps`
+
+**Fix:** have each app load its own sidebar fixture before creating the Desktop Icon,
+or guard the icon creation when the sidebar is absent.
+**Workaround applied:** records created by hand from the shipped JSON.
+
+## 2. reckon_accounts_saas looks the sidebar up by the wrong name
+
+`constants.py` has `WORKSPACE_SIDEBAR = "Accounts SaaS"`, and
+`workspace_sidebar/accounts_saas.json` has `name: "Accounts SaaS"` with
+`title: "ReckonBooks"`. Frappe v16 names a Workspace Sidebar from its **title**,
+so the row is actually `ReckonBooks`. `ensure_workspace_sidebar()` therefore checks
+for a name that never exists, takes the insert branch, and dies on every migrate:
+
+```
+frappe.exceptions.DuplicateEntryError: ('Workspace Sidebar', 'ReckonBooks', IntegrityError(1062, ...))
+```
+
+at `reckon_accounts_saas/install.py:105`.
+
+**Fix:** resolve the record by title (or set the constant to the title).
+**Workaround applied:** existence check in `install.py` now falls back to a title lookup.
+
+**Resolved on 2026-12-19** in commit `8fba66a`: the existence check now looks up the
+title as well as the name.
+
+## 3. reckon_accounts_saas hides a mandatory field with no default
+
+`form_config.py:146` — `ALWAYS_HIDDEN = ("company", "naming_series", "amended_from")`
+creates `Payment Entry-naming_series-hidden = 1`. Payment Entry's `naming_series`
+is `reqd=1` with no default, and frappe 16.67 rejects that on any validation of
+the doctype:
+
+```
+HiddenAndMandatoryWithoutDefaultError: Payment Entry: Field Series in row 3
+cannot be hidden and mandatory without default
+```
+
+This blocked reckon_real_estate's install, which only adds custom Link fields to
+Payment Entry — enough to trigger doctype validation. Same class of problem as the
+earlier Item Code fix (commit f46a75e): when you hide a required field, fill it.
+
+Of the four doctypes that hide `naming_series` (Customer, Item, Payment Entry,
+Supplier) only Payment Entry is mandatory, so only it failed.
+
+Correction to an earlier version of this note: reckon_accounts ships the same
+Property Setter as a fixture (`hooks.py`, the `Payment Entry-naming_series-hidden`
+entry), so both apps create it. Uninstalling reckon_accounts does not remove the
+problem, because ReckonBooks' `ALWAYS_HIDDEN` re-applies it on every migrate.
+
+**Fix:** when hiding a required field, also set a default.
+**Workaround applied:** Property Setter giving Payment Entry `naming_series` the
+default `ACC-PAY-.YYYY.-`.
+
+## 4. reckon_crm's build config is missing the island alias
+
+`reckon_crm/frontend/src/extensions/adapters/buildConfig.js:71` aliases
+`@framework/ui` to `frappe/ui/src`, but the Island component lives at
+`frappe/ui/island`, outside `src`. Upstream `crm/frontend/vite.config.js` carries a
+more specific `@framework/ui/island` alias ahead of the generic one; reckon_crm's
+own config does not, so `bench build` fails:
+
+```
+[UNLOADABLE_DEPENDENCY] Could not load ../frappe/ui/src/island/Island.vue
+  from crm/frontend/src/components/Dashboard/InsightsDashboard.vue
+```
+
+**Fix:** mirror upstream's alias in `buildConfig.js`.
+**Workaround applied:** alias added on the server; backup at `buildConfig.js.bak-20261219`.
+
+## Environment notes
+
+- frappe v16 requires Python `>=3.14,<3.15` and Node `>=24`. The box had Node 18 for
+  `reckonerp`; Node 24.24.0 was installed via nvm and made the default.
+- `bench get-app` always calls `bench.reload()`, which runs `sudo supervisorctl status`.
+  `reckonerp` has no passwordless sudo, so every `get-app` ends with a non-zero exit
+  even though the app installed fine. Worth a sudoers entry or ignoring the exit code
+  in scripts.
+
+## 5. reckon_crm imports list components frappe-ui no longer exports
+
+With the island alias fixed (bug 4), the build gets further and then fails with four
+`MISSING_EXPORT` errors:
+
+```
+[MISSING_EXPORT] "ListView" is not exported by "crm/frontend/node_modules/frappe-ui/src/index.ts"
+[MISSING_EXPORT] "ListHeader" ...
+[MISSING_EXPORT] "ListHeaderItem" ...
+[MISSING_EXPORT] "ListRowItem" ...
+  at reckon_crm/frontend/src/components/VisitWorkspace.vue:33
+```
+
+Line 33 is:
+
+```js
+import { Button, FormControl, ListView, ListHeader, ListHeaderItem, ListRowItem } from 'frappe-ui'
+```
+
+The frappe-ui version that ships with crm `version-16` (16.10.0) no longer exports
+those four list components from its root entry point.
+
+**Fix needed in reckon_crm:** import them from their current path, or move
+`VisitWorkspace.vue` to whatever list primitives this frappe-ui exposes. This one I
+have not worked around — guessing at the replacement components would be wrong.
+
+**Consequence meanwhile:** every other app's assets build fine; only reckon_crm's own
+frontend bundle (the field-visit SPA at `/assets/reckon_crm/frontend/`) is not built,
+so that page will not load until this is fixed. The CRM Desk app and upstream
+`crm` itself are unaffected.
+
+## 6. reckon_accounts cannot be uninstalled while ReckonBooks is installed
+
+`bench uninstall-app reckon_accounts` is refused by frappe:
+
+```
+App reckon_accounts is a dependency of reckon_accounts_saas. Uninstall reckon_accounts_saas first.
+```
+
+The dependency is real, not just declared: `reckon_accounts_saas/seed.py:14` has a
+module-level `from reckon_accounts.office_expense_setup import ensure_office_expense_defaults`,
+called at line 30 in `run_accounts_seed()`, and `tests/test_access_and_setup_unit.py`
+asserts both that import and the `required_apps` entry.
+
+Correction to an earlier version of this note: there is no
+`tests/test_access_and_setup_unit.py` in that repo — its only test file was
+`tests/test_tenant_isolation.py`, and no test asserted the import or the
+`required_apps` entry.
+
+**Resolved on 2026-12-19.** The whole Office Expense feature moved into
+reckon_accounts_saas (commit `ecce233`) and out of reckon_accounts (commit
+`c16eb8d`): the setup and business-logic modules, the Payment Entry mixin, the five
+doctypes (now in the Accounts SaaS module), the `rd_office_expense` custom field and
+the tests. `reckon_accounts` is no longer in ReckonBooks' `required_apps`, so the
+app can be uninstalled.
+
+## 7. reckon_hrms filters Holiday List by a column that does not exist
+
+Creating any Employee fails:
+
+```
+MySQLdb.OperationalError: (1054, "Unknown column 'company' in 'WHERE'")
+```
+
+raised from `reckon_hrms/tenancy_hooks.py:168` in `ensure_holiday_assignment`, the
+Employee `after_insert` hook. In frappe/hrms v16 `tabHoliday List` has no `company`
+column — a Holiday List is tied to a company through `Holiday List Assignment`, a
+doctype reckon_hrms already creates elsewhere in the same function.
+
+Four places make the same assumption:
+
+- `tenancy_hooks.py:114` — a subquery in the tenant permission condition
+- `tenancy_hooks.py:125` — the tenant ownership check
+- `tenancy_hooks.py:168` — the default-holiday-list lookup
+- `payroll.py:97` — finding the company calendar
+
+**Fix:** resolve the company through `Holiday List Assignment` instead of a
+`company` field on `Holiday List`.
+**Workaround applied:** the lookup at line 168 is the third arm of an `or`, so
+setting `Company.default_holiday_list` short-circuits before it runs. The old site's
+"Weekends" calendar (574 holidays, 2023–2040) was imported and set as the company
+default. `tenancy_hooks.py:114`, `:125` and `payroll.py:97` are still untouched and will
+fail when tenant filtering or payroll reaches them.
